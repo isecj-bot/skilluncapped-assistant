@@ -1,29 +1,38 @@
-# skilluncapped-assistant
+# SkillUncapped Assistant 1.7: official-player compatibility
 
-enhances the workflow and user experience for SkillUncapped via cross-site automation and a built-in CORS disabler.
+The previous hosted player used publicly accessible CloudFront video segments. That delivery path is no longer reliable. This update does **not** restore that server or bypass Skill-Capped access controls. Instead, course buttons open the **official Skill-Capped player**.
 
-## Features
+## Improvements
 
-- **Auto-redirection**: Detects course links and opens them in the player automatically.
-- **Playlist Extraction**: Extracts the entire course playlist when accessing a video from the main `/game/browse/course` page. This enables browsing through episodes without leaving the page via injected navigation controls.
-- **Built-in CORS Handler**: Includes a cross-origin resource sharing disabler required for video playback.
+- Course cards and lesson buttons open video pages directly.
+- A floating **SkillUncapped · Companion** panel provides previous/next episode navigation when playlists are available.
+- Playback controls: play/pause, ±10-second seek, 1x–2x speed, and picture-in-picture on accessible HTML video elements.
+- Playback position is saved locally in the browser extension storage.
+- Old Netlify player links with a valid Skill-Capped URL redirect to the corresponding official page.
+- Removes broad CORS header rewriting and access to every website.
+- No longer suppresses browser alerts or overrides the native fetch function.
 
-## <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/chrome/chrome-original.svg" alt="Google Chrome" width="22" height="22"> Installation on Chrome
+Access to paid courses is still governed by Skill-Capped and your account. This extension cannot unlock courses.
 
-1. Download the latest version from the [Releases](https://github.com/gallardoS/skilluncapped-assistant/releases) page.
-2. Unzip the downloaded file.
-3. Open Chrome and go to `chrome://extensions/`.
-4. Enable "Developer mode" in the top right corner.
-5. Click on "Load unpacked".
-6. Select the folder containing this extension.
+## Install on Chrome or Edge
 
-## <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/firefox/firefox-original.svg" alt="Mozilla Firefox" width="22" height="22"> Installation on Firefox
+1. Open the [compatibility branch](https://github.com/isecj-bot/skilluncapped-assistant/tree/fix/official-player-companion-2026).
+2. Click **Code → Download ZIP** and extract it.
+3. Open chrome://extensions or edge://extensions, and enable Developer mode.
+4. Disable the previous extension installation to avoid duplicate buttons.
+5. Select Load unpacked and choose the extracted folder containing manifest.json.
+6. Visit an accessible Skill-Capped lesson. The companion panel appears at the bottom right.
 
-Firefox 128 or newer is required.
+## Firefox
 
-1. Download the latest version from the [Releases](https://github.com/gallardoS/skilluncapped-assistant/releases) page and unzip it.
-2. Open Firefox and go to `about:debugging#/runtime/this-firefox`.
-3. Click "Load Temporary Add-on".
-4. Select the extension's `manifest.json` file.
+Firefox 128+ is required. Open about:debugging#/runtime/this-firefox → Load Temporary Add-on → select manifest.json. Temporary add-ons are removed when Firefox closes; permanent installation requires a signed XPI.
 
-Temporary add-ons are removed when Firefox closes. A signed `.xpi` package is required for permanent installation in standard Firefox releases.
+## Limitations and diagnostics
+
+If the official video player lives inside an isolated cross-origin iframe, browser security prevents the overlay from controlling it directly. You can still use the original video controls.
+
+Playlist extraction depends on the current Skill-Capped site markup. The extension can cache playlists while navigating courses, but may need further selector updates.
+
+Historical streaming scripts remain in src/automator but are intentionally **not injected** by the updated manifest.
+
+This update has passed code review and targeted checks but has not been tested inside a signed-in Skill-Capped account. If playback fails even on the official site without the extension, check account access or contact Skill-Capped support. Never share session cookies, access tokens, authorization headers, or signed media links when reporting errors.
