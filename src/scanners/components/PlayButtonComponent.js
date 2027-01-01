@@ -26,8 +26,8 @@ class PlayButtonComponent {
 
         wrapper.setAttribute('role', 'button');
         wrapper.setAttribute('tabindex', '0');
-        wrapper.setAttribute('aria-label', 'Open in SkillUncapped');
-        wrapper.setAttribute('title', 'Open in SkillUncapped');
+        wrapper.setAttribute('aria-label', 'Open in SkillUncapped (Netlify)');
+        wrapper.setAttribute('title', 'Open in SkillUncapped (Netlify)');
         wrapper.addEventListener('click', (e) => this.onClick(e));
         wrapper.addEventListener('keydown', (e) => {
             e.stopPropagation();
@@ -51,3 +51,4 @@ class PlayButtonComponent {
         return wrapper;
     }
 }
+
