@@ -3,9 +3,9 @@ if (typeof importScripts === 'function') {
 }
 
 const releaseUpdateChecker = new ReleaseUpdateChecker({
-    apiUrl: 'https://api.github.com/repos/gallardoS/skilluncapped-assistant/releases/latest',
-    releasesUrl: 'https://github.com/gallardoS/skilluncapped-assistant/releases',
-    cacheKey: 'skilluncapped-release-check-v1',
+    apiUrl: 'https://api.github.com/repos/isecj-bot/skilluncapped-assistant/releases/latest',
+    releasesUrl: 'https://github.com/isecj-bot/skilluncapped-assistant#download',
+    cacheKey: 'skilluncapped-isecj-bot-release-check-v1',
     cacheTtl: 12 * 60 * 60 * 1000
 });
 
