@@ -2,7 +2,7 @@
 
 ## Download
 
-**[Download 1.7.2 preview for Chrome, Edge and Firefox (ZIP)](https://github.com/isecj-bot/skilluncapped-assistant/archive/8073249cd252797f44cb1131edd2c411d8570855.zip)** · [Source](https://github.com/isecj-bot/skilluncapped-assistant/tree/8073249cd252797f44cb1131edd2c411d8570855) · [Test status](https://github.com/isecj-bot/skilluncapped-assistant/pull/1)
+**[Download 1.7.2 preview for Chrome, Edge and Firefox (ZIP)](https://github.com/isecj-bot/skilluncapped-assistant/archive/5a1962a85af82b16038d13e76898ca3a04fe920a.zip)** · [Source](https://github.com/isecj-bot/skilluncapped-assistant/tree/5a1962a85af82b16038d13e76898ca3a04fe920a) · [Test status](https://github.com/isecj-bot/skilluncapped-assistant/pull/1)
 
 **Playback is still unresolved.** This build restores the handoff to SkillUncapped. In a manual test, the hosted player calculated 5:40 for the third lesson of Three Pillars of Jungling, then stayed at 0:00 with no buffered video. The test did not establish why the media failed to load.
 
@@ -16,7 +16,7 @@ Use the versioned link above. The **Code → Download ZIP** menu downloads which
 
 ## Chrome and Edge
 
-1. Extract the [1.7.2 ZIP](https://github.com/isecj-bot/skilluncapped-assistant/archive/8073249cd252797f44cb1131edd2c411d8570855.zip) to a folder you plan to keep.
+1. Extract the [1.7.2 ZIP](https://github.com/isecj-bot/skilluncapped-assistant/archive/5a1962a85af82b16038d13e76898ca3a04fe920a.zip) to a folder you plan to keep.
 2. Go to `chrome://extensions/` or `edge://extensions/`. **Disable older copies**, especially 1.7.1, which can send Netlify links back to Skill Capped.
 3. Enable **Developer mode**, click **Load unpacked** and select the extracted folder containing `manifest.json`.
 4. Check the version is **1.7.2**. Close old player tabs and reload the course page.
