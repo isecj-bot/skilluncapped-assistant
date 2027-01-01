@@ -51,7 +51,7 @@ function initWatchLayout() {
 
     const versionLink = document.createElement('a');
     versionLink.className = 'skilluncapped-version-link';
-    versionLink.href = 'https://github.com/gallardoS/skilluncapped-assistant/releases';
+    versionLink.href = 'https://github.com/isecj-bot/skilluncapped-assistant#download';
     versionLink.target = '_blank';
     versionLink.rel = 'noopener noreferrer';
     versionLink.textContent = 'v1.4';
@@ -62,7 +62,7 @@ function initWatchLayout() {
 
     const updateAlert = document.createElement('a');
     updateAlert.className = 'skilluncapped-update-alert';
-    updateAlert.href = 'https://github.com/gallardoS/skilluncapped-assistant/releases';
+    updateAlert.href = 'https://github.com/isecj-bot/skilluncapped-assistant#download';
     updateAlert.target = '_blank';
     updateAlert.rel = 'noopener noreferrer';
     updateAlert.dataset.tooltip = 'a new version is available';
