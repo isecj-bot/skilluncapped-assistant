@@ -66,47 +66,50 @@ class NavigationHandler {
         }
     }
 
-    openTool(url, playlist = [], index = -1, courseName = null, commentary = null, playbackWindow = null) {
-  let target;
-  try { target = new URL(url, window.location.origin); }
-  catch {
-    console.error('SkillUncapped: Invalid lesson URL', url);
-    if (playbackWindow && !playbackWindow.closed) playbackWindow.close();
-    return;
-  }
-  const hostname = target.hostname.toLowerCase();
-  if (target.protocol !== 'https:' || (hostname !== 'skill-capped.com' && !hostname.endsWith('.skill-capped.com'))) {
-    console.warn('SkillUncapped: Refusing unexpected video destination', target.origin);
-    if (playbackWindow && !playbackWindow.closed) playbackWindow.close();
-    return;
-  }
-  if (/\/commentaries\/[^/]+\/qqq\/?$/.test(target.pathname)) {
-    target.pathname = target.pathname.replace(/\/qqq\/?$/, '');
-  }
-  const match = target.pathname.match(/^\/[^/]+\/browse\/(?:all|course)\/[^/]+\/([^/]+)\/?$/);
-  if (match && Array.isArray(playlist) && playlist.length) {
-    const key = `skilluncapped-course-${match[1]}`;
-    const cleanPlaylist = playlist.slice(0, 300).map(item => ({
-      url: typeof item.url === 'string' ? item.url : '',
-      number: String(item.number ?? ''),
-      title: String(item.title ?? '')
-    })).filter(item => {
-      try {
-        const value = new URL(item.url);
-        return value.protocol === 'https:' && (value.hostname === 'skill-capped.com' || value.hostname.endsWith('.skill-capped.com'));
-      } catch { return false; }
-    });
-    if (cleanPlaylist.length) {
-      chrome.storage.local.set({ [key]: {
-        playlist: cleanPlaylist,
-        courseName: typeof courseName === 'string' ? courseName.slice(0, 160) : null,
-        savedAt: Date.now()
-      } }).catch(error => console.warn('SkillUncapped: Could not save playlist', error));
+    // Only share public lesson paths and course filters with the external player.
+    lessonUrl(raw) {
+        if (typeof raw !== 'string' || !raw.trim()) return null;
+        try {
+            const u = new URL(raw, window.location.origin);
+            if (!['https://www.skill-capped.com', 'https://skill-capped.com'].includes(u.origin)
+                || u.username || u.password) return null;
+            if (!/^\/[\w-]+\/(?:browse\/(?:course|all)\/[\w-]+\/[\w-]+|commentaries\/[\w-]+(?:\/qqq)?)\/?$/.test(u.pathname)) return null;
+            const clean = new URL(u.origin + u.pathname.replace(/\/commentaries\/([\w-]+)\/qqq\/?$/, '/commentaries/$1'));
+            for (const key of ['collection', 'role']) {
+                const value = u.searchParams.get(key);
+                if (value && /^[\w-]{1,100}$/.test(value)) clean.searchParams.set(key, value);
+            }
+            return clean;
+        } catch { return null; }
     }
-  }
-  // The old off-site player depends on a retired video CDN.
-  // Use the account-authorized page instead of trying to bypass access controls.
-  if (playbackWindow && !playbackWindow.closed) playbackWindow.location.replace(target.href);
-  else window.open(target.href, '_blank', 'noopener');
-}
+
+    openTool(url, playlist = [], index = -1, courseName = null, commentary = null, playbackWindow = null) {
+        const lesson = this.lessonUrl(url);
+        if (!lesson) {
+            if (playbackWindow && !playbackWindow.closed) playbackWindow.close();
+            console.warn('SkillUncapped: invalid lesson link');
+            return;
+        }
+        const target = new URL('https://skilluncapped.netlify.app/');
+        target.searchParams.set('url', lesson.href);
+        const course = lesson.pathname.match(/\/browse\/(?:course|all)\/[\w-]+\/([\w-]+)\/?$/)?.[1];
+        if (course && Array.isArray(playlist) && playlist.length) {
+            const items = playlist.slice(0, 300).flatMap(item => {
+                const linked = this.lessonUrl(item?.url);
+                if (!linked || !linked.pathname.includes('/browse/') ||
+                    linked.pathname.split('/').filter(Boolean).at(-1) !== course) return [];
+                return [{url:linked.href, number:String(item.number ?? '').slice(0, 8),
+                    title:String(item.title ?? '').slice(0, 200)}];
+            });
+            if (items.some(item => new URL(item.url).pathname === lesson.pathname)) {
+                // Leave titles and other lessons in extension storage, out of the Netlify URL.
+                chrome.storage.local.set({['skilluncapped-course-' + course]:{
+                    playlist:items, courseName:typeof courseName === 'string' ? courseName.slice(0,160) : '',
+                    savedAt:Date.now()
+                }}).catch(() => console.warn('SkillUncapped: unable to cache playlist'));
+            }
+        }
+        if (playbackWindow && !playbackWindow.closed) playbackWindow.location.replace(target.href);
+        else window.open(target.href, '_blank', 'noopener,noreferrer');
+    }
 }
