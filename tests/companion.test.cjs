@@ -111,18 +111,18 @@ function netlify(url, options={}) {
   const stream=new EventTarget();
   let clicks=0, timeout, panel;
   stream.click=()=>{clicks++;stream.dispatchEvent(new Event('click'));};
-  const document={
+  const document=Object.assign(new EventTarget(),{
     body:{append:e=>panel=e},
     createElement:()=>({style:{},children:[],setAttribute(){},append(e){this.children.push(e);}}),
     getElementById:id=>({url:input,video,'su-playback-status':panel})[id],
     querySelector:s=>s==='button[onclick="stream()"]' && !options.missing?stream:null,
     querySelectorAll:()=>[]
-  };
+  });
   const ctx=vm.createContext({document,location,window:{location},URL,URLSearchParams,Event,console,
     setTimeout:fn=>{timeout=fn;return 1;},clearTimeout:()=>{timeout=null;},
     chrome:{storage:{local:{get:async key=>({[key]:{savedAt:Date.now(),playlist:lessons.map(url=>({url}))}})}}}});
   for(const path of entry.js)vm.runInContext(read(path),ctx);
-  return {input,video,clicks,panel,expire:()=>timeout?.(),status:()=>panel.children[0].textContent};
+  return {input,video,clicks,panel,document,expire:()=>timeout?.(),status:()=>panel.children[0].textContent};
 }
 test('Netlify fills the third lesson, clicks Stream once and stays on Netlify for adjacent lessons',async()=>{
   const f=netlify(lessons[2]);
@@ -153,4 +153,18 @@ test('foreign origins, credentials, non-lessons and occupied inputs do not trigg
     assert.equal(netlify(bad).clicks,0);
   assert.equal(netlify(first,{value:'another URL'}).clicks,0);
   assert.match(netlify(first,{missing:true}).status(),/Faltan controles/);
+});
+
+test('displays HLS codes without reflecting untrusted error text',()=>{
+  const f=netlify(first);
+  const emit=detail=>f.document.dispatchEvent(new CustomEvent('su-hls-status',{detail}));
+  const diagnostic=f.panel.children[1];
+  emit('normalized');
+  assert.match(diagnostic.textContent,/corregida/);
+  emit('HTTP 403');
+  assert.match(diagnostic.textContent,/403/);
+  emit('private');
+  assert.doesNotMatch(diagnostic.textContent,/private/);
+  f.video.dispatchEvent(new Event('playing'));
+  assert.equal(diagnostic.textContent,'');
 });
