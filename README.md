@@ -2,7 +2,7 @@
 
 ## Download
 
-**[Download 1.7.3 preview for Chrome, Edge and Firefox (ZIP)](https://github.com/isecj-bot/skilluncapped-assistant/archive/2419309c4a2a6051f2e65f37e280cea1897f2e83.zip)** · [Source](https://github.com/isecj-bot/skilluncapped-assistant/tree/2419309c4a2a6051f2e65f37e280cea1897f2e83) · [Test status](https://github.com/isecj-bot/skilluncapped-assistant/pull/1)
+**[Download 1.7.3 preview for Chrome, Edge and Firefox (ZIP)](https://github.com/isecj-bot/skilluncapped-assistant/archive/261964178453b3494278db7d6d63365812d100eb.zip)** · [Source](https://github.com/isecj-bot/skilluncapped-assistant/tree/261964178453b3494278db7d6d63365812d100eb) · [Test status](https://github.com/isecj-bot/skilluncapped-assistant/pull/1)
 
 **Playback on the hosted site is unverified.** Version 1.7.3 corrects a specific malformed HLS video playlist observed on two lessons. In that format the first duration tag is joined to the header and the video-on-demand playlist lacks its end marker. The correction keeps the existing media addresses intact. It cannot replace missing video, grant account access or fix inaccurate segment counts.
 
