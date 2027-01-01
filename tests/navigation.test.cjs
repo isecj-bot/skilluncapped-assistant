@@ -22,11 +22,13 @@ function fixture() {
   vm.runInContext(source + '\nthis.NavigationHandler = NavigationHandler;', context);
   return {handler:new context.NavigationHandler(), opened, saved};
 }
-test('opens official lesson without Netlify', () => {
+test('the extension button opens Netlify with the selected lesson', () => {
   const f=fixture();
   f.handler.openTool('https://www.skill-capped.com/lol/browse/all/rlbz0sc2jh/c8lpr1mtz9?role=jungle');
   assert.equal(f.opened.length,1);
-  assert.match(f.opened[0],/^https:\/\/www\.skill-capped\.com\//);
+  const target=new URL(f.opened[0]);
+  assert.equal(target.origin,'https://skilluncapped.netlify.app');
+  assert.equal(target.searchParams.get('url'),'https://www.skill-capped.com/lol/browse/all/rlbz0sc2jh/c8lpr1mtz9?role=jungle');
 });
 test('rejects unexpected and script destinations', () => {
   const f=fixture();
@@ -45,5 +47,17 @@ test('caches valid playlist only', () => {
 test('removes the legacy commentary suffix', () => {
   const f=fixture();
   f.handler.openTool('https://www.skill-capped.com/lol/commentaries/abc123/qqq');
-  assert.equal(f.opened[0],'https://www.skill-capped.com/lol/commentaries/abc123');
+  assert.equal(new URL(f.opened[0]).searchParams.get('url'),'https://www.skill-capped.com/lol/commentaries/abc123');
+});
+
+test('third lesson uses the pending tab and keeps filters, not tokens or the other titles',()=>{
+  const f=fixture();
+  const base='https://www.skill-capped.com/lol/browse/all/st8swx7y2p/c8lpr1mtz9?collection=jungle-essentials&role=jungle';
+  let destination;
+  f.handler.openTool(base+'&token=private#secret',[{url:base,title:'other title'}],0,'Course',null,
+    {closed:false,location:{replace:url=>destination=new URL(url)}});
+  assert.equal(f.opened.length,0);
+  assert.equal(destination.origin,'https://skilluncapped.netlify.app');
+  assert.equal(destination.searchParams.get('url'),base);
+  assert.deepEqual([...destination.searchParams.keys()],['url']);
 });
