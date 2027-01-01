@@ -22,6 +22,23 @@
         return;
     }
     let timer;
+    const diagnostic = document.createElement('div');
+    panel.append(diagnostic);
+    const labels = {
+        normalized:'Lista HLS corregida. Esperando datos.',
+        networkError:'Error de red al cargar el video.',
+        mediaError:'Error al procesar el video.',
+        muxError:'Error al combinar audio y video.',
+        otherError:'El reproductor HLS informó un error fatal.'
+    };
+    // The page can send events too. Only accept predefined labels and HTTP codes.
+    document.addEventListener('su-hls-status', event => {
+        const detail = event.detail;
+        if (typeof detail !== 'string') return;
+        if (Object.hasOwn(labels,detail)) diagnostic.textContent = labels[detail];
+        else if (/^HTTP [45]\d{2}$/.test(detail)) diagnostic.textContent = 'El reproductor recibió ' + detail + '.';
+    });
+    video.addEventListener('playing', () => { diagnostic.textContent = ''; });
     function finish(message) {
         clearTimeout(timer);
         show(message);
@@ -46,6 +63,7 @@
         timer = setTimeout(checkProgress, 5000);
     }
     stream.addEventListener('click', () => {
+        diagnostic.textContent = '';
         finish('Enlace enviado a SkillUncapped. Esperando el video…');
         timer = setTimeout(checkProgress, 15000);
     }, true);
