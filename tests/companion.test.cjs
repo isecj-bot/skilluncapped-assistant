@@ -8,17 +8,6 @@ const lessons = ['rlbz0sc2jh','125h75bhs1','st8swx7y2p','pkblcqcn8r'].map(id =>
   'https://www.skill-capped.com/lol/browse/all/' + id + '/c8lpr1mtz9?collection=jungle-essentials&role=jungle');
 const first = lessons[0].replace('collection=jungle-essentials&','');
 
-test('the Netlify content script redirects the shared URL and ignores foreign hosts', () => {
-  const script = manifest.content_scripts.find(s=>s.matches.includes('*://skilluncapped.netlify.app/*'));
-  assert.equal(script.run_at,'document_start');
-  const targets = [];
-  for (const url of [first,'https://skill-capped.com.example.org/','javascript:alert(1)']) {
-    const search = '?' + new URLSearchParams({url,playlist:JSON.stringify(lessons.map(url=>({url}))),index:'0'});
-    vm.runInNewContext(read(script.js[0]), {URL,URLSearchParams,location:{search,replace:u=>targets.push(u)}});
-  }
-  assert.deepEqual(targets,[first]);
-});
-
 // The visible course list uses direct <a data-course-lesson> rows, not nested links.
 async function fixture(start=first, urls=lessons, cache=null, media=null) {
   const fields = {}, destinations = [], events = {}, saved = [];
@@ -109,4 +98,59 @@ test('an accessible video supports resume, play, pause, speed, seek and cleanup'
   const count=page.saved.length;
   media.pause();
   assert.equal(page.saved.length,count);
+});
+
+
+function netlify(url, options={}) {
+  const entry=manifest.content_scripts.find(s=>s.matches.includes('https://skilluncapped.netlify.app/*'));
+  assert.equal(entry.run_at,'document_idle');
+  const location=new URL('https://skilluncapped.netlify.app/');
+  location.searchParams.set('url',url);
+  const input=Object.assign(new EventTarget(),{value:options.value||''});
+  const video=Object.assign(new EventTarget(),{paused:true,readyState:0});
+  const stream=new EventTarget();
+  let clicks=0, timeout, panel;
+  stream.click=()=>{clicks++;stream.dispatchEvent(new Event('click'));};
+  const document={
+    body:{append:e=>panel=e},
+    createElement:()=>({style:{},children:[],setAttribute(){},append(e){this.children.push(e);}}),
+    getElementById:id=>({url:input,video,'su-playback-status':panel})[id],
+    querySelector:s=>s==='button[onclick="stream()"]' && !options.missing?stream:null,
+    querySelectorAll:()=>[]
+  };
+  const ctx=vm.createContext({document,location,window:{location},URL,URLSearchParams,Event,console,
+    setTimeout:fn=>{timeout=fn;return 1;},clearTimeout:()=>{timeout=null;},
+    chrome:{storage:{local:{get:async key=>({[key]:{savedAt:Date.now(),playlist:lessons.map(url=>({url}))}})}}}});
+  for(const path of entry.js)vm.runInContext(read(path),ctx);
+  return {input,video,clicks,panel,expire:()=>timeout?.(),status:()=>panel.children[0].textContent};
+}
+test('Netlify fills the third lesson, clicks Stream once and stays on Netlify for adjacent lessons',async()=>{
+  const f=netlify(lessons[2]);
+  assert.equal(f.input.value,lessons[2]);
+  assert.equal(f.clicks,1);
+  await new Promise(resolve=>setImmediate(resolve));
+  const links=f.panel.children.filter(e=>e.href).map(e=>new URL(e.href));
+  assert.deepEqual(links.map(u=>u.searchParams.get('url')),[lessons[1],lessons[3]]);
+  assert.ok(links.every(u=>u.origin==='https://skilluncapped.netlify.app'));
+  f.expire();
+  assert.match(f.status(),/no asignó una fuente/);
+  f.video.dispatchEvent(new Event('playing'));
+  assert.equal(f.status(),'Reproduciendo');
+});
+test('media errors and loading without frames are distinct from no source',()=>{
+  const f=netlify(first);
+  f.video.currentSrc='blob:test';
+  f.video.duration=340;
+  f.video.buffered={length:0};
+  f.video.dispatchEvent(new Event('waiting'));
+  f.expire();
+  assert.match(f.status(),/5:40.*Sin datos.*aún no hay imagen/);
+  f.video.error={code:2};f.video.dispatchEvent(new Event('error'));
+  assert.match(f.status(),/error de red/);
+});
+test('foreign origins, credentials, non-lessons and occupied inputs do not trigger Stream',()=>{
+  for(const bad of ['javascript:alert(1)','https://skill-capped.com.example.org/',first.replace('www.','me@www.'),'https://www.skill-capped.com/account'])
+    assert.equal(netlify(bad).clicks,0);
+  assert.equal(netlify(first,{value:'another URL'}).clicks,0);
+  assert.match(netlify(first,{missing:true}).status(),/Faltan controles/);
 });
