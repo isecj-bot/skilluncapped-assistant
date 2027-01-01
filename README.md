@@ -2,48 +2,36 @@
 
 ## Download
 
-**[Download SkillUncapped Assistant 1.7.1 for Chrome, Edge and Firefox (ZIP)](https://github.com/isecj-bot/skilluncapped-assistant/archive/d8200653e87c2ec61f1e8b42aa117827bb0c0d73.zip)**
+**[Download 1.7.2 preview for Chrome, Edge and Firefox (ZIP)](https://github.com/isecj-bot/skilluncapped-assistant/archive/8073249cd252797f44cb1131edd2c411d8570855.zip)** · [Source](https://github.com/isecj-bot/skilluncapped-assistant/tree/8073249cd252797f44cb1131edd2c411d8570855) · [Test status](https://github.com/isecj-bot/skilluncapped-assistant/pull/1)
 
-[Installation guide](#chrome-and-edge) · [Source for this ZIP](https://github.com/isecj-bot/skilluncapped-assistant/tree/d8200653e87c2ec61f1e8b42aa117827bb0c0d73) · [Changes and test status](https://github.com/isecj-bot/skilluncapped-assistant/pull/1)
+**Playback is still unresolved.** This build restores the handoff to SkillUncapped. In a manual test, the hosted player calculated 5:40 for the third lesson of Three Pillars of Jungling, then stayed at 0:00 with no buffered video. The test did not establish why the media failed to load.
 
-Version **1.7.1** is a test build from **isecj-bot**. Use the ZIP above to get this exact build. GitHub’s **Code → Download ZIP** downloads the branch you are viewing, which may still contain the older **1.6** Netlify player.
+| Version | Where the extension button takes you |
+| --- | --- |
+| 1.7.2 preview | SkillUncapped on Netlify, with a playback status panel |
+| [1.7.1 preview](https://github.com/isecj-bot/skilluncapped-assistant/archive/d8200653e87c2ec61f1e8b42aa117827bb0c0d73.zip) | Official Skill Capped player only. This version also redirects Netlify links back to Skill Capped. |
+| 1.6 | Original Netlify integration with older browser permissions |
 
-The new build opens lessons in the **official Skill Capped player**. Paid lessons require an account with access. The extension does not restore streaming or video downloads on Netlify.
+Use the versioned link above. The **Code → Download ZIP** menu downloads whichever branch is open.
 
 ## Chrome and Edge
 
-1. Extract the [1.7.1 ZIP](https://github.com/isecj-bot/skilluncapped-assistant/archive/d8200653e87c2ec61f1e8b42aa117827bb0c0d73.zip) to a folder you plan to keep.
-2. Open `chrome://extensions/` in Chrome or `edge://extensions/` in Edge.
-3. Disable any older copy of SkillUncapped Assistant, then enable **Developer mode**.
-4. Click **Load unpacked** and select the extracted folder containing `manifest.json`.
-5. Check that the extension card shows **1.7.1**. Reload your Skill Capped lesson tab.
+1. Extract the [1.7.2 ZIP](https://github.com/isecj-bot/skilluncapped-assistant/archive/8073249cd252797f44cb1131edd2c411d8570855.zip) to a folder you plan to keep.
+2. Go to `chrome://extensions/` or `edge://extensions/`. **Disable older copies**, especially 1.7.1, which can send Netlify links back to Skill Capped.
+3. Enable **Developer mode**, click **Load unpacked** and select the extracted folder containing `manifest.json`.
+4. Check the version is **1.7.2**. Close old player tabs and reload the course page.
+5. Click the extension's play icon labelled **Open in SkillUncapped (Netlify)**. The site's own lesson links still open Skill Capped.
 
 ## Firefox
 
-1. Extract the [1.7.1 ZIP](https://github.com/isecj-bot/skilluncapped-assistant/archive/d8200653e87c2ec61f1e8b42aa117827bb0c0d73.zip). Firefox 128 or later is required.
-2. Open `about:debugging#/runtime/this-firefox` and click **Load Temporary Add-on**.
-3. Select `manifest.json` in the extracted folder and reload your lesson.
+Extract the same ZIP. Disable earlier copies. In Firefox 128 or later, open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and select `manifest.json`. Reload the course page. Firefox removes temporary extensions on restart.
 
-Firefox removes temporary add-ons on restart. Permanent installation requires a signed XPI.
+## What happens after a click
 
-## What to expect in 1.7.1
+The extension sends the selected public lesson URL and its role and collection filters to the third-party SkillUncapped site. It keeps the course list in local extension storage. A content script fills the site's form and clicks **Stream** once if the controls are available. The external site handles playback. The extension leaves site alerts visible, does not rewrite CORS headers and does not grant access to restricted videos. Only use lessons you are authorized to view.
 
-- Course buttons open official lessons. Old Netlify links with a valid Skill Capped URL redirect to the lesson.
-- The companion panel appears at the bottom right. **Anterior** and **Siguiente** follow the course list and preserve the collection and role.
-- Accessible HTML videos support play and pause, ten-second jumps, playback speed, picture-in-picture when available, and locally saved progress.
-- The extension identifies the official membership prompt and disables unavailable playback controls. The 1.7.1 manifest omits the old CORS rewriting rules and third-party player scripts.
-
-## Troubleshooting
-
-| Symptom | What to check |
-| --- | --- |
-| The extension shows 1.6 | Extract the ZIP linked above and load the folder with the 1.7.1 manifest. Disable the old copy. |
-| A lesson link stays on Netlify | Check site access for both Netlify and Skill Capped, then reload the tab. |
-| The lesson asks for membership | Sign in to Skill Capped with an account that has access to the course. |
-| The panel cannot control a playing video | Use the official player controls if the video is inside an isolated frame. |
+The Spanish status panel distinguishes a missing form, a player still searching, an empty buffer, a media error and actual playback. A displayed duration alone does not confirm that the video loaded. When the course list is available, **Anterior** and **Siguiente** stay on SkillUncapped.
 
 ## Testing
 
-Run `node --test tests/*.test.cjs` from the extracted 1.7.1 folder with Node.js 22 or newer. Automated tests use simulated browser APIs and a simulated video element. Signed-in playback still needs a live test.
-
-When reporting a problem, include the browser, extension version and visible error. Keep session cookies, access tokens and signed media URLs private.
+Run `node --test tests/*.test.cjs` from the extracted 1.7.2 folder with Node.js 22 or newer. The tests simulate browser APIs and media events. They do not verify the hosted video service or an installed extension. When reporting a problem, include the browser version, extension version and visible status. Keep cookies, tokens and signed media links private.
