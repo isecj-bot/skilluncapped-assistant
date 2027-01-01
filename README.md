@@ -1,4 +1,4 @@
-# SkillUncapped Assistant 1.7: official-player compatibility
+# SkillUncapped Assistant 1.7.1 — official-player compatibility
 
 The previous hosted player used publicly accessible CloudFront video segments. That delivery path is no longer reliable. This update does **not** restore that server or bypass Skill-Capped access controls. Instead, course buttons open the **official Skill-Capped player**.
 
@@ -35,4 +35,10 @@ Playlist extraction depends on the current Skill-Capped site markup. The extensi
 
 Historical streaming scripts remain in src/automator but are intentionally **not injected** by the updated manifest.
 
-This update has passed code review and targeted checks but has not been tested inside a signed-in Skill-Capped account. If playback fails even on the official site without the extension, check account access or contact Skill-Capped support. Never share session cookies, access tokens, authorization headers, or signed media links when reporting errors.
+Version 1.7.1 reads direct lesson links and shows a membership notice when the official page requests access.
+
+Reload the lesson tab after loading the extension. Confirm that the companion appears on a lesson, that Next and Previous keep the correct course, and that navigating back to the catalog hides the panel. If a Netlify link with a valid lesson URL stays on Netlify, check that version 1.7.1 is enabled and allowed to run on both sites.
+
+Run `node --test tests/*.test.cjs` from the repository root with Node.js 22 or newer. These tests use simulated extension APIs and a simulated video element. Signed-in playback still needs a live test.
+
+ If playback fails even on the official site without the extension, check account access or contact Skill-Capped support. Never share session cookies, access tokens, authorization headers, or signed media links when reporting errors.
