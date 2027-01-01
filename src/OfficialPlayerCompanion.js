@@ -1,25 +1,24 @@
 // Controls the official Skill-Capped HTML video player only; does not bypass access controls.
 (() => {
-  if (!/^\/[^/]+\/browse\/(?:all|course)\//.test(location.pathname) && !/\/commentaries\//.test(location.pathname)) return;
   if (document.getElementById('skilluncapped-companion')) return;
   let playlist = [], courseName = '', video = null, currentVideoId = '', boundId = '';
   let lastLocation = location.href, pending = false, restoring = 0, lastSave = 0;
   const speeds = [1, 1.25, 1.5, 1.75, 2];
-  const route = (href = location.href) => {
-    try {
-      const u = new URL(href, location.origin);
-      if (u.origin !== location.origin) return null;
-      const m = u.pathname.match(/^\/[^/]+\/browse\/(?:all|course)\/([^/]+)\/([^/]+)\/?$/);
-      return m ? { id:m[1], course:m[2], href:u.href } : null;
-    } catch { return null; }
+  const adapter = new CoursePageAdapter();
+  const route = href => {
+    if (typeof href !== 'string' || !href.trim()) return null;
+    const parsed = adapter.getCourseRoute(href);
+    return parsed && {id:parsed.videoId, course:parsed.courseId, href:parsed.url.href};
   };
+  let refreshId = 0, listeners = null;
+  const gated = () => Boolean(document.querySelector('[aria-label="Membership required to watch"]'));
   const host=document.createElement('div');
   host.id='skilluncapped-companion';
   host.style.cssText='position:fixed;bottom:16px;right:16px;z-index:2147483645';
   const shadow=host.attachShadow({mode:'open'});
   const style=document.createElement('style');
   style.textContent=[
-    ':host{all:initial}*{box-sizing:border-box}',
+    ':host{all:initial}:host([hidden]){display:none}*{box-sizing:border-box}',
     '.panel{width:min(330px,calc(100vw - 32px));padding:12px;border-radius:13px;',
     'border:1px solid #5f799a;background:#142034f2;color:#eef4ff;',
     'font:13px/1.4 system-ui,sans-serif;box-shadow:0 12px 30px #0007}',
@@ -48,35 +47,20 @@
     '<div class="message" id="message" role="status" aria-live="polite"></div></div>'
   ].join('');
   shadow.append(panel);
+  host.hidden=true;
   document.documentElement.append(host);
   const el=id=>shadow.getElementById(id);
   const button=id=>shadow.querySelector('[data-action="'+id+'"]');
   const message=value=>{el('message').textContent=value;};
-  const index=()=>playlist.findIndex(p=>route(p.url)?.id===route()?.id);
-
-  function extract(r) {
-    const list=document.querySelector('#learning-course-videos');
-    if(!r||!list)return null;
-    const rows=[...list.querySelectorAll('[data-course-lesson]')];
-    if(!rows.length)return null;
-    const items=rows.map((row,i)=>{
-      const link=row.querySelector('a[href*="/browse/course/"], a[href*="/browse/all/"]');
-      let url=link?.href;
-      if(!route(url)){
-        const img=row.querySelector('img[data-rail-poster],img[src*="/posters/"],img[src*="/videos/"]');
-        const src=img?.getAttribute('src')||img?.getAttribute('srcset')||'';
-        const id=src.match(/\/posters\/(?:[^/?]+\/)*([a-z0-9]{10})\.(?:jpg|png|webp)(?:[?\s]|$)/i)?.[1]||
-          src.match(/\/videos\/([a-z0-9]{10})\//i)?.[1];
-        if(id){const u=new URL(r.href);u.pathname=u.pathname.replace(/\/[^/]+\/[^/]+\/?$/, '/'+id+'/'+r.course);url=u.href;}
-      }
-      return {url,number:row.querySelector('[data-number-tag]')?.textContent.trim()||String(i+1),
-        title:row.querySelector('[data-course-lesson-title]')?.textContent.trim()||
-          row.getAttribute('aria-label')?.split(',')[0]||'Episodio '+(i+1)};
+  function index(){
+    const current=route(location.href);
+    if(!current)return -1;
+    return playlist.findIndex(item=>{
+      const lesson=route(item.url);
+      return lesson?.course===current.course && lesson.id===current.id;
     });
-    if(items.some(p=>!route(p.url)))return null;
-    return {items,name:list.closest('[data-course-navigation]')?.querySelector('h2')?.textContent.trim()||
-      list.getAttribute('aria-label')?.replace(/\s+lessons$/i,'')||''};
   }
+
   function save() {
     if(!video||!boundId||!Number.isFinite(video.duration)||!Number.isFinite(video.currentTime)||video.duration<=0)return;
     const seconds=video.currentTime>=video.duration-15?0:video.currentTime;
@@ -96,23 +80,27 @@
       }
     }).catch(console.warn);
   }
-  function connectVideo(){
-    const candidate=document.querySelector('video');
-    if(candidate===video){
-      if(video&&boundId!==currentVideoId){save();boundId=currentVideoId;restoring++;if(video.readyState>=1)restore();}
-      return;
-    }
-    save();video=candidate;boundId=currentVideoId;restoring++;
+  function connectVideo(candidate){
+    if(candidate===video && boundId===currentVideoId)return;
+    save();
+    listeners?.abort();
+    listeners=null;
+    video=candidate;
+    boundId=currentVideoId;
+    restoring++;
+    lastSave=0;
     if(!video)return;
-    video.addEventListener('loadedmetadata',restore);
-    video.addEventListener('timeupdate',()=>{if(Date.now()-lastSave>10000){lastSave=Date.now();save();}});
-    video.addEventListener('pause',save);
-    video.addEventListener('ended',save);
-    video.addEventListener('error',()=>message('Error del video oficial: '+(video.error?.code||'desconocido')));
+    listeners=new AbortController();
+    const options={signal:listeners.signal};
+    video.addEventListener('loadedmetadata',restore,options);
+    video.addEventListener('timeupdate',()=>{if(Date.now()-lastSave>10000){lastSave=Date.now();save();}},options);
+    video.addEventListener('pause',save,options);
+    video.addEventListener('ended',save,options);
+    for(const type of ['play','pause','ratechange','error'])video.addEventListener(type,render,options);
     if(video.readyState>=1)restore();
   }
   function render(){
-    const i=index(), r=route();
+    const i=index(), r=route(location.href);
     el('course').textContent=courseName||'Reproductor oficial';
     el('lesson').textContent=i>=0?playlist[i].number+'. '+playlist[i].title:
       (r?'Lección '+r.id:'Comentario');
@@ -120,25 +108,39 @@
     button('next').disabled=i<0||i>=playlist.length-1;
     ['play','back','forward','speed'].forEach(id=>button(id).disabled=!video);
     button('pip').disabled=!video||!document.pictureInPictureEnabled||!video.requestPictureInPicture;
-    if(video){button('speed').textContent=video.playbackRate+'×';if(!video.error)message(video.paused?'Pausado':'Reproduciendo');}
-    else message('El video no está accesible desde esta página (posible iframe).');
+    if(video){
+      button('speed').textContent=video.playbackRate+'×';
+      message(video.error?'Error del video oficial ('+video.error.code+')':video.paused?'Pausado':'Reproduciendo');
+    }else if(gated()){
+      message('Skill Capped requiere membresía para esta clase. Comprueba tu sesión y el acceso de tu cuenta.');
+    }else message('Esperando el video oficial. Los controles necesitan un video accesible en esta página.');
   }
   async function refresh(){
-    const r=route();
-    if(currentVideoId!==(r?.id||'')){save();currentVideoId=r?.id||'';restoring++;}
-    const scanned=extract(r);
-    if(scanned){playlist=scanned.items;courseName=scanned.name;}
-    else if(r){
+    const token=++refreshId, href=location.href, r=route(href);
+    host.hidden=!r && !/\/commentaries\/[^/]+/.test(location.pathname);
+    currentVideoId=r?.id||'';
+    playlist=[];
+    courseName='';
+    if(host.hidden){connectVideo(null);return;}
+    connectVideo(gated()?null:document.querySelector('video'));
+    const scanned=r && adapter.getContext(href);
+    if(scanned){
+      playlist=scanned.playlist;
+      courseName=scanned.courseName;
+    }else if(r){
+      render();
       try{
         const key='skilluncapped-course-'+r.course;
         const saved=(await chrome.storage.local.get(key))[key];
-        if(saved&&Array.isArray(saved.playlist)&&Date.now()-saved.savedAt<7*86400000&&
-            saved.playlist.every(p=>Boolean(route(p.url)))){
-          playlist=saved.playlist;courseName=saved.courseName||'';
-        }else{playlist=[];courseName='';}
+        if(token!==refreshId || href!==location.href)return;
+        if(saved && Array.isArray(saved.playlist) && Date.now()-saved.savedAt<7*86400000 &&
+            saved.playlist.every(p=>route(p?.url)?.course===r.course)){
+          playlist=saved.playlist;
+          courseName=saved.courseName||'';
+        }
       }catch(error){console.warn('SkillUncapped: playlist not available',error);}
-    }else{playlist=[];courseName='';}
-    connectVideo();render();
+    }
+    render();
   }
   function schedule(){
     if(pending)return;pending=true;
@@ -153,8 +155,10 @@
       return;
     }
     if(action==='prev'||action==='next'){
-      const item=playlist[index()+(action==='next'?1:-1)];
-      if(item&&route(item.url)){save();location.assign(item.url);}
+      const i=index();
+      if(i<0)return;
+      const target=route(playlist[i+(action==='next'?1:-1)]?.url);
+      if(target && target.course===route(location.href)?.course){save();location.assign(target.href);}
       return;
     }
     if(!video)return;
@@ -169,10 +173,11 @@
     render();
   });
   new MutationObserver(changes=>{
+    if(host.hidden && location.href===lastLocation)return;
     if(changes.some(change=>!host.contains(change.target)))schedule();
   }).observe(document.documentElement,{childList:true,subtree:true});
   window.addEventListener('popstate',schedule);
   window.addEventListener('pagehide',save);
-  setInterval(()=>{if(location.href!==lastLocation||!video||!video.isConnected)schedule();},1000);
+  setInterval(()=>{if(location.href!==lastLocation || (video && !video.isConnected))schedule();},1000);
   refresh().catch(console.warn);
 })();
