@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SkillUncapped Assistant",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "description": "Open lessons in SkillUncapped, monitor playback and keep course controls on Skill Capped.",
   "icons": {
     "16": "icons/icon16.png",
@@ -68,6 +68,16 @@
         "src/LegacyRedirect.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://skilluncapped.netlify.app/*"
+      ],
+      "world": "MAIN",
+      "run_at": "document_end",
+      "js": [
+        "src/NetlifyHls.js"
+      ]
     }
   ]
 }
